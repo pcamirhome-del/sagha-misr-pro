@@ -1,6 +1,6 @@
 /* صاغة مصر برو — Service Worker
    هيكل التطبيق من الكاش (يعمل بدون إنترنت)، والبيانات دائماً من الشبكة أولاً. */
-const VERSION = "sagha-v1.1.0";
+const VERSION = "sagha-v1.1.1";
 const SHELL = [
   ".", "index.html", "assets/style.css", "assets/app.js",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png",
@@ -8,7 +8,7 @@ const SHELL = [
 ];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   e.waitUntil(
@@ -41,17 +41,14 @@ self.addEventListener("fetch", e => {
     return;
   }
 
-  /* هيكل التطبيق: الكاش أولاً مع تحديث في الخلفية */
+  /* هيكل التطبيق: الشبكة أولاً دائماً (نسخة محدثة لحظياً)، والكاش عند انقطاع النت فقط */
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then(cached => {
-      const network = fetch(e.request).then(res => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(VERSION).then(c => c.put(e.request, copy));
-        }
-        return res;
-      }).catch(() => cached);
-      return cached || network;
-    })
+    fetch(e.request).then(res => {
+      if (res.ok) {
+        const copy = res.clone();
+        caches.open(VERSION).then(c => c.put(e.request, copy));
+      }
+      return res;
+    }).catch(() => caches.match(e.request, { ignoreSearch: true }))
   );
 });

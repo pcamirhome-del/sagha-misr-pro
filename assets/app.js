@@ -78,11 +78,14 @@ async function loadGoldDay() {
 }
 function tickLive() {
   const dot = $("#liveDot"), txt = $("#liveText");
-  if (!navigator.onLine) {
+  const offlineBar = $("#offlineBar");
+  if (!navigator.onLine && !(state.lastLiveAt && Date.now() - state.lastLiveAt < 90000)) {
     dot.className = "dot stale";
     txt.textContent = "غير متصل بالإنترنت — آخر أسعار محفوظة، وهنرجع لحظي أول ما النت يرجع";
+    offlineBar.hidden = false; offlineBar.style.display = "";
     return;
   }
+  offlineBar.hidden = true; offlineBar.style.display = "none";
   const ageSec = state.lastLiveAt ? Math.floor((Date.now() - state.lastLiveAt) / 1000) : null;
   if (ageSec !== null && ageSec <= 90) {
     dot.className = "dot live";
@@ -571,23 +574,20 @@ function initPWA() {
     deferred.prompt(); await deferred.userChoice; deferred = null; $("#installBtn").hidden = true;
   };
   if ("serviceWorker" in navigator) {
+    let reloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      const last = +sessionStorage.getItem("sagha:reloaded") || 0;
+      if (reloading || Date.now() - last < 60000) return;
+      reloading = true; sessionStorage.setItem("sagha:reloaded", String(Date.now()));
+      location.reload();
+    });
     navigator.serviceWorker.register("sw.js").then(reg => {
-      reg.addEventListener("updatefound", () => {
-        const sw = reg.installing;
-        sw && sw.addEventListener("statechange", () => {
-          if (sw.state === "installed" && navigator.serviceWorker.controller)
-            $("#updateBar").hidden = false;
-        });
-      });
-      $("#updateBtn").onclick = () => {
-        reg.waiting && reg.waiting.postMessage("SKIP_WAITING");
-        setTimeout(() => location.reload(), 400);
-      };
+      reg.update().catch(() => {});
+      setInterval(() => reg.update().catch(() => {}), 300000);
     }).catch(() => {});
   }
-  const syncOnline = () => $("#offlineBar").hidden = navigator.onLine;
-  window.addEventListener("online", () => { syncOnline(); refreshAll(false); });
-  window.addEventListener("offline", syncOnline); syncOnline();
+  window.addEventListener("online", () => { tickLive(); refreshAll(false); });
+  window.addEventListener("offline", tickLive); tickLive();
 }
 function initEvents() {
   $("#refreshBtn").onclick = () => refreshAll(true);
