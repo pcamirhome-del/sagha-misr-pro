@@ -219,6 +219,14 @@ function renderGlobal() {
     }
   }
   if (usd) $("#usdBest").textContent = fmtRate(usd.buyRate) + " ج";
+  const OFFICIAL = [["USD","الدولار الأمريكي"],["EUR","اليورو"],["SAR","الريال السعودي"],["AED","الدرهم الإماراتي"],["GBP","الجنيه الإسترليني"],["KWD","الدينار الكويتي"],["QAR","الريال القطري"]];
+  const offEl = $("#officialRates");
+  if (offEl && state.banks) {
+    offEl.innerHTML = OFFICIAL.map(([code, name]) => {
+      const r = (state.banks.data[code] || []).find(x => x.bankSlug === "cbe");
+      return r ? `<div class="stat"><span>${name} ${code}</span><b dir="ltr">${fmt(r.sellRate, 2)} ج</b></div>` : "";
+    }).join("");
+  }
   const cbeUsd = state.banks && (state.banks.data.USD || []).find(r => r.bankSlug === "cbe");
   if (cbeUsd) $("#usdOfficial").textContent = fmt(cbeUsd.sellRate, 2) + " ج";
   const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Cairo" }));
@@ -279,6 +287,12 @@ function renderSilver() {
       <td class="num">${fmt(p999.buy * 31.1035)}</td>
       <td class="num">${fmt((p999.sell - p999.buy) * 31.1035)}</td></tr>`;
   const fee = parseFloat($("#silverFee").value) || 0;
+  const p925 = silverPrice(925);
+  if (p925) $("#silverTable tbody").innerHTML += `<tr>
+      <td><b>الجنيه الفضة</b><span class="sub">8 جرام عيار 925</span></td>
+      <td class="num"><b>${fmt(p925.sell * 8)}</b></td>
+      <td class="num">${fmt(p925.buy * 8)}</td>
+      <td class="num">${fmt((p925.sell - p925.buy) * 8)}</td></tr>`;
   $("#silverBarsTable tbody").innerHTML = SILVER_BARS.map(([name, w]) => {
     const raw = p999.sell * w;
     return `<tr><td><b>${name}</b><span class="sub">عيار 999</span></td>
