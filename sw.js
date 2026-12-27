@@ -1,6 +1,6 @@
 /* صاغة مصر برو — Service Worker
    هيكل التطبيق من الكاش (يعمل بدون إنترنت)، والبيانات دائماً من الشبكة أولاً. */
-const VERSION = "sagha-v1.3.0";
+const VERSION = "sagha-v1.3.1";
 const SHELL = [
   ".", "index.html", "assets/style.css", "assets/app.js",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png",
@@ -43,7 +43,7 @@ self.addEventListener("fetch", e => {
 
   /* هيكل التطبيق: الشبكة أولاً دائماً (نسخة محدثة لحظياً)، والكاش عند انقطاع النت فقط */
   e.respondWith(
-    fetch(e.request).then(res => {
+    fetch(e.request, { cache: "no-cache" }).then(res => {
       if (res.ok) {
         const copy = res.clone();
         caches.open(VERSION).then(c => c.put(e.request, copy));
