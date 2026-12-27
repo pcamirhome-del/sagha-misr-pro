@@ -12,6 +12,7 @@ html[data-theme="light"]{
   --shadow:0 10px 26px rgba(90,70,20,.14);
 }
 *{box-sizing:border-box}
+[hidden]{display:none !important}
 html{scroll-behavior:smooth}
 body{
   margin:0; background:linear-gradient(180deg,var(--bg2),var(--bg) 320px);
