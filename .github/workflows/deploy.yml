@@ -1,0 +1,44 @@
+name: نشر الموقع وتحديث أسعار البنوك
+
+# النشر على GitHub Pages فقط — لا Vercel ولا أي خادم.
+# الذهب يُجلب لحظياً من متصفح الزائر، وأسعار البنوك تُحدَّث هنا كل نصف ساعة
+# (المصدر نفسه يحدّث شاشات البنوك كل ساعة).
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: جلب أحدث أسعار البنوك
+        run: python3 scripts/fetch-banks.py
+        continue-on-error: true
+      - name: فحص الكود قبل النشر
+        run: |
+          node --check assets/app.js
+          node --check sw.js
+          python3 -m json.tool manifest.webmanifest > /dev/null
+          python3 -m json.tool data/banks.json > /dev/null
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4

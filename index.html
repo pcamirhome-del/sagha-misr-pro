@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>صاغة مصر برو — أسعار الذهب والعملات البنكية لحظة بلحظة</title>
+<meta name="description" content="أسعار الذهب في مصر عيار 24 و21 و18 و14 والجنيه الذهب والسبائك، وأسعار العملات في 18 بنك مصري، محدثة لحظة بلحظة. تطبيق مجاني بالكامل يعمل بدون إنترنت بعد التثبيت.">
+<meta name="theme-color" content="#0b0f1a">
+<meta property="og:title" content="صاغة مصر برو — الذهب والعملات لحظة بلحظة">
+<meta property="og:description" content="عيار 21 والجنيه الذهب والسبائك وأسعار الدولار في البنوك المصرية، محدثة لحظياً ومجاناً.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="icons/icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="صاغة مصر">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <img src="icons/icon-192.png" alt="" width="42" height="42">
+    <div>
+      <h1>صاغة مصر <span>برو</span></h1>
+      <p id="liveLine"><span class="dot" id="liveDot"></span><span id="liveText">جاري الاتصال بالسوق…</span></p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button id="installBtn" class="icon-btn gold" hidden title="تثبيت التطبيق">⬇ تثبيت</button>
+    <button id="shareBtn" class="icon-btn" title="مشاركة الأسعار">↗</button>
+    <button id="themeBtn" class="icon-btn" title="الوضع الليلي / النهاري">☀</button>
+    <button id="refreshBtn" class="icon-btn" title="تحديث الآن">⟳</button>
+  </div>
+</header>
+
+<div id="updateBar" class="update-bar" hidden>
+  <span>يوجد تحديث جديد للتطبيق</span>
+  <button id="updateBtn">حدّث الآن</button>
+</div>
+<div id="offlineBar" class="offline-bar" hidden>أنت غير متصل — الأسعار المعروضة آخر أسعار محفوظة على جهازك</div>
+
+<nav class="tabs" role="tablist" aria-label="أقسام التطبيق">
+  <button class="tab active" data-tab="gold" role="tab">🪙 الذهب</button>
+  <button class="tab" data-tab="currencies" role="tab">💵 العملات والبنوك</button>
+  <button class="tab" data-tab="bars" role="tab">🧱 السبائك</button>
+  <button class="tab" data-tab="calc" role="tab">🧮 الحاسبة</button>
+  <button class="tab" data-tab="wallet" role="tab">👛 محفظتي</button>
+</nav>
+
+<main>
+<!-- ============ GOLD ============ -->
+<section id="tab-gold" class="panel active">
+  <div class="hero card">
+    <div class="hero-head">
+      <div>
+        <p class="hero-label">جرام الذهب عيار 21 — الأكثر تداولاً في مصر</p>
+        <p class="hero-price"><span id="hero21" dir="ltr">—</span> <small>جنيه</small></p>
+        <p id="heroChange" class="change">—</p>
+      </div>
+      <div class="hero-side">
+        <div class="mini"><span>بيع من المحل</span><b id="hero21Buy" dir="ltr">—</b></div>
+        <div class="mini"><span>شراء المحل منك</span><b id="hero21Sell" dir="ltr">—</b></div>
+        <div class="mini"><span>الجنيه الذهب</span><b id="heroPound" dir="ltr">—</b></div>
+      </div>
+    </div>
+    <p class="updated" id="goldUpdated">آخر تحديث: —</p>
+    <div class="chart-wrap">
+      <div class="chart-head">
+        <b>حركة عيار 21</b>
+        <div class="seg" id="goldRange">
+          <button data-days="7">أسبوع</button>
+          <button data-days="30" class="active">شهر</button>
+          <button data-days="90">3 شهور</button>
+          <button data-days="365">سنة</button>
+        </div>
+      </div>
+      <canvas id="goldChart" height="180" aria-label="رسم بياني لحركة سعر عيار 21"></canvas>
+      <p class="chart-meta" id="goldChartMeta">—</p>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>أسعار الذهب اليوم <small>جنيه / جرام — بدون مصنعية</small></h2>
+      <table class="prices" id="goldTable">
+        <thead><tr><th>العيار</th><th>بيع من المحل</th><th>شراء المحل منك</th><th>الفرق</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="note">«بيع من المحل» هو ما تدفعه عند الشراء، و«شراء المحل منك» هو ما تقبضه عند البيع. المصدر: <a href="https://gramaty.app/prices" target="_blank" rel="noopener">جراماتي (gramaty.app)</a> — يتحدث كل دقيقة في ساعات السوق.</p>
+    </div>
+    <div class="card">
+      <h2>العالمي والفضة</h2>
+      <div class="stat-list" id="globalList">
+        <div class="stat"><span>أوقية الذهب عالمياً</span><b dir="ltr" id="ounceUsd">—</b></div>
+        <div class="stat"><span>أوقية الذهب بالجنيه</span><b dir="ltr" id="ounceEgp">—</b></div>
+        <div class="stat"><span>أوقية الفضة عالمياً</span><b dir="ltr" id="silverUsd">—</b></div>
+        <div class="stat"><span>جرام الفضة عيار 999 تقريباً</span><b dir="ltr" id="silverGram">—</b></div>
+        <div class="stat"><span>الدولار — أفضل شراء بنكي</span><b dir="ltr" id="usdBest">—</b></div>
+        <div class="stat"><span>حالة السوق المصري</span><b id="marketState">—</b></div>
+        <div class="stat"><span>السوق العالمي</span><b id="worldState">—</b></div>
+      </div>
+      <h3>تنبيه سعر عيار 21</h3>
+      <div class="alert-row">
+        <select id="alertDir"><option value="above">عندما يصل إلى أو أعلى من</option><option value="below">عندما ينزل إلى أو أقل من</option></select>
+        <input id="alertPrice" type="number" inputmode="decimal" placeholder="مثال: 5800">
+        <button id="alertSet" class="btn">فعّل التنبيه</button>
+      </div>
+      <p class="note" id="alertState">التنبيه يعمل أثناء فتح التطبيق، ويصلك إشعار على الجهاز عند تحقق الشرط.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CURRENCIES ============ -->
+<section id="tab-currencies" class="panel">
+  <div class="card">
+    <div class="row-between">
+      <h2>أسعار العملات في البنوك المصرية</h2>
+      <p class="updated" id="banksUpdated">آخر تحديث: —</p>
+    </div>
+    <div class="chips" id="currencyChips"></div>
+    <div class="best-grid">
+      <div class="best buy"><span>أفضل سعر شراء منك (البنك يشتري)</span><b dir="ltr" id="bestBuy">—</b><small id="bestBuyBank">—</small></div>
+      <div class="best sell"><span>أفضل سعر بيع لك (البنك يبيع)</span><b dir="ltr" id="bestSell">—</b><small id="bestSellBank">—</small></div>
+      <div class="best"><span>متوسط البنوك</span><b dir="ltr" id="avgRate">—</b><small id="banksCount">—</small></div>
+    </div>
+    <input id="bankSearch" type="search" placeholder="ابحث عن بنك… مثال: الأهلي، مصر، CIB" aria-label="بحث عن بنك">
+    <div class="table-scroll">
+      <table class="prices" id="banksTable">
+        <thead><tr><th>البنك</th><th>شراء البنك منك</th><th>بيع البنك لك</th><th>الفرق</th><th>تغير اليوم</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="note">الأسعار كما تنشرها البنوك على شاشاتها الرسمية وتُجمع كل ساعة. المصدر: <a href="https://3omlla.com" target="_blank" rel="noopener">3omlla</a>. السعر النهائي عند التنفيذ داخل البنك.</p>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>محوّل العملات</h2>
+      <div class="conv">
+        <input id="convAmount" type="number" inputmode="decimal" value="1000">
+        <select id="convCurrency"></select>
+        <button id="convSwap" class="icon-btn" title="عكس الاتجاه">⇄</button>
+        <div class="conv-out"><span id="convLabel">بالجنيه المصري (بسعر شراء البنك)</span><b dir="ltr" id="convResult">—</b></div>
+      </div>
+      <p class="note">التحويل يستخدم أفضل سعر بنكي متاح للعملة المختارة.</p>
+    </div>
+    <div class="card">
+      <h2>حركة الدولار في البنوك <small>30 يوم</small></h2>
+      <canvas id="usdChart" height="160" aria-label="رسم بياني لحركة الدولار"></canvas>
+      <p class="chart-meta" id="usdChartMeta">—</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BARS ============ -->
+<section id="tab-bars" class="panel">
+  <div class="card">
+    <h2>أسعار السبائك والجنيهات</h2>
+    <div class="bars-controls">
+      <label>الشركة
+        <select id="barCompany">
+          <option value="btc">BTC</option>
+          <option value="master">ماستر جولد</option>
+          <option value="swiss">سويس جولد</option>
+          <option value="sagha">مصنعية يدوية من عندي</option>
+        </select>
+      </label>
+      <label>المصنعية للجرام (جنيه) — قابلة للتعديل
+        <input id="barFee" type="number" inputmode="decimal" value="85">
+      </label>
+      <label>الكاش باك للجرام عند إعادة البيع
+        <input id="barCashback" type="number" inputmode="decimal" value="25">
+      </label>
+    </div>
+    <p class="note">قيمة الذهب الخام محسوبة لحظياً من سعر عيار 24 / 21. المصنعية والكاش باك تختلف حسب الشركة والوزن والمحل، لذلك هي أرقام تقديرية قابلة للتعديل — عدّلها على سعر المحل الذي تتعامل معه وستُحفظ على جهازك.</p>
+    <div class="table-scroll">
+      <table class="prices" id="barsTable">
+        <thead><tr><th>القطعة</th><th>قيمة الذهب</th><th>بالمصنعية</th><th>إعادة البيع تقريباً</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CALC ============ -->
+<section id="tab-calc" class="panel">
+  <div class="grid2">
+    <div class="card">
+      <h2>حاسبة قيمة الذهب</h2>
+      <div id="calcRows"></div>
+      <button id="calcAdd" class="btn ghost">+ أضف قطعة أخرى</button>
+      <div class="total-box">
+        <div><span>إجمالي الوزن</span><b dir="ltr" id="calcWeight">0 جم</b></div>
+        <div><span>القيمة بسعر بيع المحل</span><b dir="ltr" id="calcBuy">0 جنيه</b></div>
+        <div><span>القيمة بسعر شراء المحل منك</span><b dir="ltr" id="calcSell">0 جنيه</b></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>حاسبة المصنعية والفاتورة</h2>
+      <label class="field">الوزن بالجرام<input id="invWeight" type="number" inputmode="decimal" value="10"></label>
+      <label class="field">العيار
+        <select id="invKarat"><option>24</option><option selected>21</option><option>18</option><option>14</option></select>
+      </label>
+      <label class="field">المصنعية للجرام (جنيه)<input id="invFee" type="number" inputmode="decimal" value="250"></label>
+      <label class="field">الدمغة والضريبة للجرام (جنيه)<input id="invStamp" type="number" inputmode="decimal" value="15"></label>
+      <div class="total-box">
+        <div><span>قيمة الذهب الخام</span><b dir="ltr" id="invGold">—</b></div>
+        <div><span>المصنعية والدمغة</span><b dir="ltr" id="invFees">—</b></div>
+        <div><span>إجمالي الفاتورة تقريباً</span><b dir="ltr" id="invTotal">—</b></div>
+      </div>
+      <h2 style="margin-top:18px">حاسبة زكاة الذهب</h2>
+      <label class="field">وزن الذهب الخالص عيار 24 بالجرام<input id="zakatWeight" type="number" inputmode="decimal" placeholder="مثال: 100"></label>
+      <p class="note" id="zakatOut">النصاب 85 جراماً من الذهب الخالص، والزكاة 2.5% من القيمة إذا حال عليها الحول.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ WALLET ============ -->
+<section id="tab-wallet" class="panel">
+  <div class="card">
+    <h2>محفظتي الذهبية <small>محفوظة على جهازك فقط</small></h2>
+    <div class="total-box wallet-totals">
+      <div><span>القيمة الحالية</span><b dir="ltr" id="walletValue">0 جنيه</b></div>
+      <div><span>إجمالي ما دفعته</span><b dir="ltr" id="walletCost">0 جنيه</b></div>
+      <div><span>المكسب / الخسارة</span><b dir="ltr" id="walletProfit">0 جنيه</b></div>
+    </div>
+    <form id="holdingForm" class="holding-form">
+      <input id="hName" required placeholder="اسم القطعة — مثال: سبيكة 10 جرام">
+      <select id="hKarat"><option value="24">عيار 24</option><option value="22">عيار 22</option><option value="21" selected>عيار 21</option><option value="18">عيار 18</option><option value="14">عيار 14</option></select>
+      <input id="hWeight" required type="number" step="any" min="0" inputmode="decimal" placeholder="الوزن بالجرام">
+      <input id="hCost" required type="number" step="any" min="0" inputmode="decimal" placeholder="دفعت كام إجمالاً؟">
+      <button class="btn" type="submit">أضف للمحفظة</button>
+    </form>
+    <div class="table-scroll">
+      <table class="prices" id="walletTable">
+        <thead><tr><th>القطعة</th><th>الوزن</th><th>دفعت</th><th>قيمتها الآن</th><th>الفرق</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="note" id="walletEmpty">لسه مفيش قطع في محفظتك. أضف أول قطعة فوق وهنحسب لك قيمتها ومكسبك لحظة بلحظة.</p>
+    <div class="row-gap">
+      <button id="walletExport" class="btn ghost">تصدير نسخة احتياطية</button>
+      <label class="btn ghost file-label">استيراد نسخة<input id="walletImport" type="file" accept="application/json" hidden></label>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p><b>صاغة مصر برو</b> — تطبيق مجاني بالكامل، بدون إعلانات وبدون حساب. الأسعار استرشادية من مصادرها المعلنة ولا تشمل المصنعية إلا حيث ذُكر، وليست نصيحة شراء أو بيع.</p>
+  <p>مصادر البيانات: <a href="https://gramaty.app/prices" target="_blank" rel="noopener">جراماتي</a> للذهب المصري · <a href="https://3omlla.com" target="_blank" rel="noopener">3omlla</a> لأسعار البنوك · <a href="https://gold-api.com" target="_blank" rel="noopener">gold-api.com</a> للأسعار العالمية.</p>
+  <p class="version">الإصدار <span dir="ltr">1.0.0</span> · يُحدَّث الذهب كل دقيقة والبنوك كل ساعة من شاشاتها الرسمية</p>
+</footer>
+
+<div id="toast" class="toast" hidden></div>
+<script src="assets/app.js" defer></script>
+</body>
+</html>
