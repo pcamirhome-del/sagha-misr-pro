@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="صاغة مصر">
-<link rel="stylesheet" href="assets/style.css?v=1.5.1">
+<link rel="stylesheet" href="assets/style.css?v=1.6.0">
 </head>
 <body>
 <header class="topbar">
@@ -48,6 +48,7 @@
   <button class="tab" data-tab="bars" role="tab">🧱 السبائك</button>
   <button class="tab" data-tab="calc" role="tab">🧮 الحاسبة</button>
   <button class="tab" data-tab="wallet" role="tab">👛 محفظتي</button>
+  <button class="tab" data-tab="news" role="tab">📰 أخبار الاقتصاد</button>
 </nav>
 
 <main>
@@ -319,15 +320,28 @@
     </div>
   </div>
 </section>
+<!-- ============ NEWS ============ -->
+<section id="tab-news" class="panel">
+  <div class="card">
+    <div class="row-between">
+      <h2>أخبار الاقتصاد <small>ذهب ودولار وبنوك وبورصة — محدثة لحظياً</small></h2>
+      <button class="btn ghost" id="newsRefresh" type="button">🔄 تحديث الأخبار</button>
+    </div>
+    <p class="updated" id="newsUpdated">آخر تحديث: —</p>
+    <div id="newsList" class="news-list"><p class="note">جاري تحميل آخر الأخبار…</p></div>
+    <p class="note">العناوين من كبرى الصحف المصرية عبر أخبار جوجل، وتتحدث تلقائياً كل 10 دقائق. دوس على أي خبر لقراءته كاملاً من مصدره.</p>
+  </div>
+</section>
+
 </main>
 
 <footer>
   <p><b>صاغة مصر برو</b> — تطبيق مجاني بالكامل، بدون إعلانات وبدون حساب. الأسعار استرشادية من مصادرها المعلنة ولا تشمل المصنعية إلا حيث ذُكر، وليست نصيحة شراء أو بيع.</p>
   <p>مصادر البيانات: <a href="https://gramaty.app/prices" target="_blank" rel="noopener">جراماتي</a> للذهب المصري · <a href="https://egyprice.com" target="_blank" rel="noopener">EgyPrice</a> و<a href="https://3omlla.com" target="_blank" rel="noopener">3omlla</a> لأسعار البنوك · <a href="https://gold-api.com" target="_blank" rel="noopener">gold-api.com</a> للأسعار العالمية.</p>
-  <p class="version">الإصدار <span dir="ltr">1.5.1</span> · متصل أونلاين لحظي: الذهب كل 30 ثانية والبنوك كل دقيقة</p>
+  <p class="version">الإصدار <span dir="ltr">1.6.0</span> · متصل أونلاين لحظي: الذهب كل 30 ثانية والبنوك كل دقيقة</p>
 </footer>
 
 <div id="toast" class="toast" hidden></div>
-<script src="assets/app.js?v=1.5.1" defer></script>
+<script src="assets/app.js?v=1.6.0" defer></script>
 </body>
 </html>

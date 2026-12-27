@@ -319,6 +319,37 @@ function renderSilverCalc() {
     `وزنك يعادل ${fmt(pure, 1)} جرام فضة خالصة وبلغ النصاب — الزكاة 2.5% = <b dir="ltr">${fmt(w * v.buy * 0.025)} جنيه</b>.`;
 }
 
+
+/* ================= أخبار الاقتصاد ================= */
+function timeAgo(iso) {
+  const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (mins < 1) return "الآن";
+  if (mins < 60) return "منذ " + mins + " دقيقة";
+  const h = Math.round(mins / 60);
+  if (h < 24) return "منذ " + h + " ساعة";
+  return "منذ " + Math.round(h / 24) + " يوم";
+}
+async function loadNews() {
+  try {
+    const d = await fetchJSON("data/news.json?t=" + Date.now());
+    if (!d || !Array.isArray(d.items) || !d.items.length) return;
+    store.set("news", d);
+    renderNews(d);
+  } catch {
+    const cached = store.get("news", null);
+    if (cached) renderNews(cached);
+  }
+}
+function renderNews(d) {
+  $("#newsUpdated").textContent =
+    "متصل أونلاين لحظي — آخر تحديث للأخبار: " + cairoTime(d.updatedAt) + " بتوقيت القاهرة";
+  $("#newsList").innerHTML = d.items.map(n => `
+    <a class="news-item" href="${n.link}" target="_blank" rel="noopener">
+      <span class="news-title">${n.title}</span>
+      <span class="news-meta"><b>${n.source}</b> · ${timeAgo(n.publishedAt)}</span>
+    </a>`).join("");
+}
+
 /* ================= البنوك والعملات ================= */
 async function loadBanks() {
   const bust = Math.floor(Date.now() / 300000);
@@ -694,7 +725,7 @@ function initTheme() {
 }
 async function refreshAll(manual) {
   const btn = $("#refreshBtn"); btn.classList.add("spinning");
-  await Promise.allSettled([loadGold(), loadGlobal(), loadBanks(), loadSilver()]);
+  await Promise.allSettled([loadGold(), loadGlobal(), loadBanks(), loadSilver(), loadNews()]);
   await loadLiveBanks();
   btn.classList.remove("spinning");
   if (manual) toast("تم التحديث — الذهب كل دقيقة والبنوك كل ساعة من شاشاتها");
@@ -749,6 +780,7 @@ function initEvents() {
   $("#silverPurity").onchange = renderSilverCalc;
   $("#silverFee").value = store.get("silverFee", 3);
   $("#silverFee").oninput = e => { store.set("silverFee", parseFloat(e.target.value) || 0); renderSilver(); };
+  $("#newsRefresh").onclick = loadNews;
   $("#calcAdd").onclick = () => { calcPieces.push({ w: 5, k: "21" }); saveCalc(); };
   ["invWeight", "invFee", "invStamp"].forEach(id => $("#" + id).oninput = renderInvoice);
   $("#invKarat").onchange = renderInvoice;
@@ -811,6 +843,7 @@ setInterval(tickLive, 1000);
 setInterval(loadGold, 30000);       // الذهب: فحص كل 30 ثانية (المصدر يحدّث كل دقيقة)
 setInterval(loadGlobal, 20000);     // الأوقية والفضة عالمياً
 setInterval(loadLiveBanks, 60000);
-setInterval(loadSilver, 60000);  // أسعار الفضة حية  // شاشات البنوك حية مباشرة
+setInterval(loadSilver, 60000);  // أسعار الفضة حية
+setInterval(loadNews, 300000);   // أخبار الاقتصاد  // شاشات البنوك حية مباشرة
 setInterval(loadBanks, 300000);     // قاعدة البنوك الكاملة احتياطياً
 setInterval(loadGoldDay, 900000);
