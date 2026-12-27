@@ -1,6 +1,6 @@
 /* صاغة مصر برو — Service Worker
    هيكل التطبيق من الكاش (يعمل بدون إنترنت)، والبيانات دائماً من الشبكة أولاً. */
-const VERSION = "sagha-v1.2.0";
+const VERSION = "sagha-v1.3.0";
 const SHELL = [
   ".", "index.html", "assets/style.css", "assets/app.js",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png",

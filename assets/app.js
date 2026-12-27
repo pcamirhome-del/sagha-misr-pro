@@ -57,9 +57,33 @@ const CURRENCY_ORDER = ["USD","EUR","GBP","SAR","AED","KWD","QAR","GBP","CHF","C
 
 /* ================= الذهب ================= */
 async function loadGold() {
+  /* المصدر الأساسي: شاشة سوق الصاغة الحية (نفس أرقام آي صاغة) عبر EgyPrice.
+     buyPrice = شراء المحل منك (الأقل)، sellPrice = بيع المحل لك (الأعلى). */
+  try {
+    const rows = await fetchJSON("https://egyprice.com/api/gold-prices/latest");
+    const byKarat = {};
+    rows.forEach(r => { if (r.source === "سوق الصاغة") byKarat[r.karat] = r; });
+    if (!byKarat[21] || !byKarat[24]) throw new Error("bad");
+    const prices = {};
+    [14, 18, 21, 22, 24].forEach(k => {
+      if (byKarat[k]) prices[String(k)] = { buy: byKarat[k].sellPrice, sell: byKarat[k].buyPrice };
+    });
+    if (byKarat[100]) prices.gold_pound = { buy: byKarat[100].sellPrice, sell: byKarat[100].buyPrice };
+    else prices.gold_pound = { buy: prices["21"].buy * 8, sell: prices["21"].sell * 8 };
+    state.gold = {
+      prices, source: "شاشة سوق الصاغة",
+      checked_at: byKarat[21].createdAtUtc, price_changed_at: byKarat[21].createdAtUtc
+    };
+    store.set("gold", state.gold);
+    state.lastLiveAt = Date.now();
+    renderGold(); checkAlert(); tickLive();
+    return;
+  } catch {}
+  /* احتياطي: جراماتي */
   try {
     const d = await fetchJSON("https://api.gramaty.app/v1/latest.json");
     if (!d || !d.prices || !d.prices["21"]) throw new Error("bad");
+    d.source = "جراماتي";
     state.gold = d; store.set("gold", d);
     state.lastLiveAt = Date.now();
     renderGold(); checkAlert(); tickLive();
@@ -115,15 +139,16 @@ function renderGold() {
   $("#hero21Buy").textContent = fmt(k21.buy) + " ج";
   $("#hero21Sell").textContent = fmt(k21.sell) + " ج";
   $("#heroPound").textContent = fmt(p.gold_pound.buy) + " ج";
-  const ch = state.goldDay && state.goldDay.change_21k;
+  const prevClose = state.goldDay && state.goldDay.change_21k && state.goldDay.change_21k.previous_close;
   const chEl = $("#heroChange");
-  if (ch) {
-    const arrow = ch.amount > 0 ? "▲" : ch.amount < 0 ? "▼" : "●";
-    chEl.className = "change " + (ch.amount > 0 ? "up" : ch.amount < 0 ? "down" : "flat");
-    chEl.textContent = `${arrow} ${fmt(Math.abs(ch.amount))} جنيه (${fmt(Math.abs(ch.percent), 2)}%) عن إغلاق أمس`;
+  if (prevClose) {
+    const amount = k21.buy - prevClose, percent = amount / prevClose * 100;
+    const arrow = amount > 0 ? "▲" : amount < 0 ? "▼" : "●";
+    chEl.className = "change " + (amount > 0 ? "up" : amount < 0 ? "down" : "flat");
+    chEl.textContent = `${arrow} ${fmt(Math.abs(amount))} جنيه (${fmt(Math.abs(percent), 2)}%) عن إغلاق أمس`;
   } else chEl.textContent = "—";
   $("#goldUpdated").textContent =
-    `آخر فحص للسوق: ${cairoTime(g.checked_at)} بتوقيت القاهرة · آخر تغير فعلي: ${cairoTime(g.price_changed_at)} · تحديث تلقائي كل دقيقة`;
+    `متصل أونلاين لحظي — المصدر: ${g.source || "سوق الصاغة"} · آخر تحديث للشاشة: ${cairoTime(g.checked_at)} بتوقيت القاهرة`;
 
   const rows = KARATS.map(([k, name, sub]) => {
     const v = p[k]; if (!v) return "";
@@ -178,6 +203,8 @@ function renderGlobal() {
     }
   }
   if (usd) $("#usdBest").textContent = fmtRate(usd.buyRate) + " ج";
+  const cbeUsd = state.banks && (state.banks.data.USD || []).find(r => r.bankSlug === "cbe");
+  if (cbeUsd) $("#usdOfficial").textContent = fmtRate(cbeUsd.sellRate) + " ج";
   const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Cairo" }));
   const h = now.getHours();
   $("#marketState").textContent = h >= 11 ? "مفتوح (11 ص – 12 منتصف الليل)" : "يفتح 11 صباحاً — آخر سعر معروض";
