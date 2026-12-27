@@ -273,7 +273,7 @@ function renderSilver() {
   if (state.global) $("#silverGlobalLine").textContent =
     "الأوقية عالمياً: $" + fmt(state.global.xag, 2);
   $("#silverUpdated").textContent =
-    "متصل أونلاين لحظي — آخر تحديث من سوق الصاغة: " + cairoTime(p999.at) + " بتوقيت القاهرة";
+    "متصل أونلاين لحظي — أسعار سوق الفضة الحقيقي من منصة آي صاغة · آخر تحديث: " + cairoTime(p999.at) + " بتوقيت القاهرة";
   $("#silverTable tbody").innerHTML = SILVER_PURITIES.map(([purity, name, sub]) => {
     const v = silverPrice(purity); if (!v) return "";
     return `<tr${purity === 999 ? ' class="best-row"' : ""}>
