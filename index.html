@@ -43,6 +43,7 @@
 
 <nav class="tabs" role="tablist" aria-label="أقسام التطبيق">
   <button class="tab active" data-tab="gold" role="tab">🪙 الذهب</button>
+  <button class="tab" data-tab="silver" role="tab">🥈 الفضة</button>
   <button class="tab" data-tab="currencies" role="tab">💵 العملات والبنوك</button>
   <button class="tab" data-tab="bars" role="tab">🧱 السبائك</button>
   <button class="tab" data-tab="calc" role="tab">🧮 الحاسبة</button>
@@ -108,6 +109,72 @@
         <button id="alertSet" class="btn">فعّل التنبيه</button>
       </div>
       <p class="note" id="alertState">التنبيه يعمل أثناء فتح التطبيق، ويصلك إشعار على الجهاز عند تحقق الشرط.</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============ SILVER ============ -->
+<section id="tab-silver" class="panel">
+  <div class="hero card">
+    <div class="hero-head">
+      <div>
+        <p class="hero-label">جرام الفضة عيار 999 — الفضة الخالصة للسبائك</p>
+        <p class="hero-price"><span id="heroSilver" dir="ltr">—</span> <small>جنيه</small></p>
+        <p class="change flat" id="silverGlobalLine">الأوقية عالمياً: —</p>
+      </div>
+      <div class="hero-side">
+        <div class="mini"><span>بيع من المحل</span><b id="silver999Sell" dir="ltr">—</b></div>
+        <div class="mini"><span>شراء المحل منك</span><b id="silver999Buy" dir="ltr">—</b></div>
+        <div class="mini"><span>أوقية الفضة بالجنيه</span><b id="silverOunceEgp" dir="ltr">—</b></div>
+      </div>
+    </div>
+    <p class="updated" id="silverUpdated">آخر تحديث: —</p>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>أسعار الفضة اليوم <small>جنيه / جرام — بدون مصنعية</small></h2>
+      <table class="prices" id="silverTable">
+        <thead><tr><th>العيار</th><th>بيع من المحل</th><th>شراء المحل منك</th><th>الفرق</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="note">عيار 999 للسبائك والادخار، و925 الإسترليني للمشغولات والخواتم، و800 و600 للمشغولات الشعبية. المصدر: <a href="https://egyprice.com" target="_blank" rel="noopener">EgyPrice</a> من سوق الصاغة، متصل أونلاين ومحدث لحظياً.</p>
+    </div>
+    <div class="card">
+      <h2>حاسبة قيمة الفضة</h2>
+      <label class="field">الوزن بالجرام<input id="silverWeight" type="number" inputmode="decimal" value="100"></label>
+      <label class="field">العيار
+        <select id="silverPurity">
+          <option value="999" selected>999 — خالصة</option>
+          <option value="925">925 — إسترليني</option>
+          <option value="900">900</option>
+          <option value="800">800</option>
+          <option value="600">600</option>
+        </select>
+      </label>
+      <div class="total-box">
+        <div><span>القيمة بسعر بيع المحل</span><b dir="ltr" id="silverCalcSell">—</b></div>
+        <div><span>القيمة بسعر شراء المحل منك</span><b dir="ltr" id="silverCalcBuy">—</b></div>
+      </div>
+      <h3>زكاة الفضة</h3>
+      <p class="note" id="silverZakat">نصاب الفضة 595 جراماً من الفضة الخالصة، والزكاة 2.5% من القيمة إذا حال عليها الحول.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>سبائك الفضة عيار 999</h2>
+    <div class="bars-controls">
+      <label>المصنعية للجرام (جنيه) — قابلة للتعديل
+        <input id="silverFee" type="number" inputmode="decimal" value="3">
+      </label>
+    </div>
+    <p class="note">قيمة الفضة الخام محسوبة لحظياً من سعر عيار 999. المصنعية تختلف حسب الشركة والوزن والمحل، عدّلها على سعر محلك وستُحفظ على جهازك.</p>
+    <div class="table-scroll">
+      <table class="prices" id="silverBarsTable">
+        <thead><tr><th>السبيكة</th><th>قيمة الفضة</th><th>بالمصنعية</th><th>إعادة البيع تقريباً</th></tr></thead>
+        <tbody></tbody>
+      </table>
     </div>
   </div>
 </section>
@@ -251,7 +318,7 @@
 <footer>
   <p><b>صاغة مصر برو</b> — تطبيق مجاني بالكامل، بدون إعلانات وبدون حساب. الأسعار استرشادية من مصادرها المعلنة ولا تشمل المصنعية إلا حيث ذُكر، وليست نصيحة شراء أو بيع.</p>
   <p>مصادر البيانات: <a href="https://gramaty.app/prices" target="_blank" rel="noopener">جراماتي</a> للذهب المصري · <a href="https://egyprice.com" target="_blank" rel="noopener">EgyPrice</a> و<a href="https://3omlla.com" target="_blank" rel="noopener">3omlla</a> لأسعار البنوك · <a href="https://gold-api.com" target="_blank" rel="noopener">gold-api.com</a> للأسعار العالمية.</p>
-  <p class="version">الإصدار <span dir="ltr">1.1.1</span> · متصل أونلاين لحظي: الذهب كل 30 ثانية والبنوك كل دقيقة</p>
+  <p class="version">الإصدار <span dir="ltr">1.2.0</span> · متصل أونلاين لحظي: الذهب كل 30 ثانية والبنوك كل دقيقة</p>
 </footer>
 
 <div id="toast" class="toast" hidden></div>

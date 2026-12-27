@@ -37,7 +37,7 @@ const state = {
   banks: store.get("banks", null), history: store.get("history", null),
   currency: store.get("currency", "USD"),
   goldDays: 30, chartCache: {}, convReverse: false, prev21: null,
-  lastLiveAt: 0, banksLiveAt: null
+  lastLiveAt: 0, banksLiveAt: null, silver: store.get("silver", null)
 };
 const KARATS = [
   ["24", "عيار 24", "ذهب خالص 999 — للسبائك"],
@@ -185,6 +185,83 @@ function renderGlobal() {
   $("#worldState").textContent = (day === 0 || day === 6) ? "مغلق — عطلة نهاية الأسبوع" : "مفتوح";
 }
 
+
+/* ================= الفضة ================= */
+const SILVER_PURITIES = [
+  [999, "عيار 999", "فضة خالصة — للسبائك والادخار"],
+  [925, "عيار 925", "إسترليني — للمشغولات والخواتم"],
+  [900, "عيار 900", "مشغولات"],
+  [800, "عيار 800", "مشغولات شعبية"],
+  [600, "عيار 600", "مشغولات شعبية"]
+];
+const SILVER_BARS = [
+  ["سبيكة 1 جرام", 1], ["سبيكة 5 جرام", 5], ["سبيكة 10 جرام", 10],
+  ["سبيكة 20 جرام", 20], ["سبيكة أوقية 31.1035 جرام", 31.1035],
+  ["سبيكة 50 جرام", 50], ["سبيكة 100 جرام", 100], ["سبيكة 250 جرام", 250],
+  ["سبيكة نصف كيلو", 500], ["سبيكة كيلو", 1000]
+];
+async function loadSilver() {
+  try {
+    const rows = await fetchJSON("https://egyprice.com/api/silver-prices/latest");
+    if (!Array.isArray(rows) || !rows.find(r => r.purity === 999)) return;
+    state.silver = rows; store.set("silver", rows);
+    state.lastLiveAt = Date.now();
+    renderSilver(); tickLive();
+  } catch { if (state.silver) renderSilver(); }
+}
+function silverPrice(purity) {
+  const r = state.silver && state.silver.find(x => x.purity === purity);
+  return r ? { sell: r.sellPrice, buy: r.buyPrice, at: r.createdAtUtc } : null;
+}
+function renderSilver() {
+  const p999 = silverPrice(999); if (!p999) return;
+  $("#heroSilver").textContent = fmt(p999.sell, 2);
+  $("#silver999Sell").textContent = fmt(p999.sell, 2) + " ج";
+  $("#silver999Buy").textContent = fmt(p999.buy, 2) + " ج";
+  $("#silverOunceEgp").textContent = fmt(p999.sell * 31.1035) + " ج";
+  if (state.global) $("#silverGlobalLine").textContent =
+    "الأوقية عالمياً: $" + fmt(state.global.xag, 2);
+  $("#silverUpdated").textContent =
+    "متصل أونلاين لحظي — آخر تحديث من سوق الصاغة: " + cairoTime(p999.at) + " بتوقيت القاهرة";
+  $("#silverTable tbody").innerHTML = SILVER_PURITIES.map(([purity, name, sub]) => {
+    const v = silverPrice(purity); if (!v) return "";
+    return `<tr${purity === 999 ? ' class="best-row"' : ""}>
+      <td><b>${name}</b><span class="sub">${sub}</span></td>
+      <td class="num"><b>${fmt(v.sell, 2)}</b></td>
+      <td class="num">${fmt(v.buy, 2)}</td>
+      <td class="num">${fmt(v.sell - v.buy, 2)}</td></tr>`;
+  }).join("") + `<tr>
+      <td><b>أوقية الفضة</b><span class="sub">31.1035 جرام عيار 999</span></td>
+      <td class="num"><b>${fmt(p999.sell * 31.1035)}</b></td>
+      <td class="num">${fmt(p999.buy * 31.1035)}</td>
+      <td class="num">${fmt((p999.sell - p999.buy) * 31.1035)}</td></tr>`;
+  const fee = parseFloat($("#silverFee").value) || 0;
+  $("#silverBarsTable tbody").innerHTML = SILVER_BARS.map(([name, w]) => {
+    const raw = p999.sell * w;
+    return `<tr><td><b>${name}</b><span class="sub">عيار 999</span></td>
+      <td class="num">${fmt(raw)} ج</td>
+      <td class="num"><b>${fmt(raw + fee * w)} ج</b></td>
+      <td class="num">${fmt(p999.buy * w)} ج</td></tr>`;
+  }).join("");
+  renderSilverCalc();
+  const gramEl = $("#silverGram");
+  if (gramEl) gramEl.textContent = fmt(p999.sell, 2) + " ج";
+}
+function renderSilverCalc() {
+  const purity = +$("#silverPurity").value;
+  const v = silverPrice(purity); if (!v) return;
+  const w = parseFloat($("#silverWeight").value) || 0;
+  $("#silverCalcSell").textContent = fmt(w * v.sell) + " جنيه";
+  $("#silverCalcBuy").textContent = fmt(w * v.buy) + " جنيه";
+  const pure = w * purity / 999;
+  const out = $("#silverZakat");
+  if (!w) out.textContent = "نصاب الفضة 595 جراماً من الفضة الخالصة، والزكاة 2.5% من القيمة إذا حال عليها الحول.";
+  else if (pure < 595) out.textContent =
+    `وزنك يعادل ${fmt(pure, 1)} جرام فضة خالصة، أقل من النصاب (595 جراماً)، فلا زكاة واجبة على هذه الفضة وحدها.`;
+  else out.innerHTML =
+    `وزنك يعادل ${fmt(pure, 1)} جرام فضة خالصة وبلغ النصاب — الزكاة 2.5% = <b dir="ltr">${fmt(w * v.buy * 0.025)} جنيه</b>.`;
+}
+
 /* ================= البنوك والعملات ================= */
 async function loadBanks() {
   const bust = Math.floor(Date.now() / 300000);
@@ -198,6 +275,7 @@ async function loadBanks() {
     } catch {}
   }
   if (state.banks) renderCurrencies();
+if (state.silver) renderSilver();
   else $("#banksUpdated").textContent = "تعذر جلب أسعار البنوك — اضغط تحديث";
 }
 /* أسعار بنوك حية مباشرة من المتصفح (EgyPrice) تُدمج فوق قاعدة 3omlla:
@@ -559,7 +637,7 @@ function initTheme() {
 }
 async function refreshAll(manual) {
   const btn = $("#refreshBtn"); btn.classList.add("spinning");
-  await Promise.allSettled([loadGold(), loadGlobal(), loadBanks()]);
+  await Promise.allSettled([loadGold(), loadGlobal(), loadBanks(), loadSilver()]);
   await loadLiveBanks();
   btn.classList.remove("spinning");
   if (manual) toast("تم التحديث — الذهب كل دقيقة والبنوك كل ساعة من شاشاتها");
@@ -610,6 +688,10 @@ function initEvents() {
   $("#barCashback").oninput = e => { store.set("barCashback", parseFloat(e.target.value) || 0); renderBars(); };
   const savedFees = store.get("barFees", {});
   if (savedFees[$("#barCompany").value] !== undefined) $("#barFee").value = savedFees[$("#barCompany").value];
+  $("#silverWeight").oninput = renderSilverCalc;
+  $("#silverPurity").onchange = renderSilverCalc;
+  $("#silverFee").value = store.get("silverFee", 3);
+  $("#silverFee").oninput = e => { store.set("silverFee", parseFloat(e.target.value) || 0); renderSilver(); };
   $("#calcAdd").onclick = () => { calcPieces.push({ w: 5, k: "21" }); saveCalc(); };
   ["invWeight", "invFee", "invStamp"].forEach(id => $("#" + id).oninput = renderInvoice);
   $("#invKarat").onchange = renderInvoice;
@@ -665,11 +747,13 @@ function initEvents() {
 initTabs(); initTheme(); initEvents(); initPWA(); renderAlertState();
 if (state.gold) renderGold();
 if (state.banks) renderCurrencies();
+if (state.silver) renderSilver();
 renderCalc(); renderWallet();
 refreshAll(false); loadGoldDay(); loadHistory(); loadGoldChart(30);
 setInterval(tickLive, 1000);
 setInterval(loadGold, 30000);       // الذهب: فحص كل 30 ثانية (المصدر يحدّث كل دقيقة)
 setInterval(loadGlobal, 20000);     // الأوقية والفضة عالمياً
-setInterval(loadLiveBanks, 60000);  // شاشات البنوك حية مباشرة
+setInterval(loadLiveBanks, 60000);
+setInterval(loadSilver, 60000);  // أسعار الفضة حية  // شاشات البنوك حية مباشرة
 setInterval(loadBanks, 300000);     // قاعدة البنوك الكاملة احتياطياً
 setInterval(loadGoldDay, 900000);
