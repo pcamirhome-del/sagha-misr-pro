@@ -57,8 +57,33 @@ const CURRENCY_ORDER = ["USD","EUR","GBP","SAR","AED","KWD","QAR","GBP","CHF","C
 
 /* ================= الذهب ================= */
 async function loadGold() {
-  /* المصدر الأساسي: شاشة سوق الصاغة الحية (نفس أرقام آي صاغة) عبر EgyPrice.
-     buyPrice = شراء المحل منك (الأقل)، sellPrice = بيع المحل لك (الأعلى). */
+  /* نفس أرقام eDahab بالحرف: الأساس سعر عيار 24 الحي، وباقي الأعيرة
+     محسوبة منه بنفس معادلة eDahab (النسبة من 24 مع حذف الكسور). */
+  try {
+    const d = await fetchJSON("https://api.gramaty.app/v1/latest.json");
+    const base = d && d.prices && d.prices["24"];
+    if (!base || !(base.buy > 0)) throw new Error("bad");
+    const prices = { "24": { buy: base.buy, sell: base.sell } };
+    [22, 21, 18, 14].forEach(k => {
+      prices[String(k)] = {
+        buy: Math.floor(base.buy * k / 24),
+        sell: Math.floor(base.sell * k / 24)
+      };
+    });
+    prices.gold_pound = {
+      buy: Math.floor(base.buy * 21 / 24 * 8),
+      sell: Math.floor(base.sell * 21 / 24 * 8)
+    };
+    state.gold = {
+      prices, source: "eDahab",
+      checked_at: d.checked_at, price_changed_at: d.price_changed_at
+    };
+    store.set("gold", state.gold);
+    state.lastLiveAt = Date.now();
+    renderGold(); checkAlert(); tickLive();
+    return;
+  } catch {}
+  /* احتياطي: شاشة سوق الصاغة الحية */
   try {
     const rows = await fetchJSON("https://egyprice.com/api/gold-prices/latest");
     const byKarat = {};
@@ -68,23 +93,14 @@ async function loadGold() {
     [14, 18, 21, 22, 24].forEach(k => {
       if (byKarat[k]) prices[String(k)] = { buy: byKarat[k].sellPrice, sell: byKarat[k].buyPrice };
     });
-    if (byKarat[100]) prices.gold_pound = { buy: byKarat[100].sellPrice, sell: byKarat[100].buyPrice };
-    else prices.gold_pound = { buy: prices["21"].buy * 8, sell: prices["21"].sell * 8 };
+    prices.gold_pound = byKarat[100]
+      ? { buy: byKarat[100].sellPrice, sell: byKarat[100].buyPrice }
+      : { buy: prices["21"].buy * 8, sell: prices["21"].sell * 8 };
     state.gold = {
       prices, source: "شاشة سوق الصاغة",
       checked_at: byKarat[21].createdAtUtc, price_changed_at: byKarat[21].createdAtUtc
     };
     store.set("gold", state.gold);
-    state.lastLiveAt = Date.now();
-    renderGold(); checkAlert(); tickLive();
-    return;
-  } catch {}
-  /* احتياطي: جراماتي */
-  try {
-    const d = await fetchJSON("https://api.gramaty.app/v1/latest.json");
-    if (!d || !d.prices || !d.prices["21"]) throw new Error("bad");
-    d.source = "جراماتي";
-    state.gold = d; store.set("gold", d);
     state.lastLiveAt = Date.now();
     renderGold(); checkAlert(); tickLive();
   } catch {
@@ -148,7 +164,7 @@ function renderGold() {
     chEl.textContent = `${arrow} ${fmt(Math.abs(amount))} جنيه (${fmt(Math.abs(percent), 2)}%) عن إغلاق أمس`;
   } else chEl.textContent = "—";
   $("#goldUpdated").textContent =
-    `متصل أونلاين لحظي — المصدر: ${g.source || "سوق الصاغة"} · آخر تحديث للشاشة: ${cairoTime(g.checked_at)} بتوقيت القاهرة`;
+    `متصل أونلاين لحظي — نفس أرقام ${g.source || "eDahab"} بالحرف · آخر تحديث: ${cairoTime(g.checked_at)} بتوقيت القاهرة`;
 
   const rows = KARATS.map(([k, name, sub]) => {
     const v = p[k]; if (!v) return "";
@@ -204,7 +220,7 @@ function renderGlobal() {
   }
   if (usd) $("#usdBest").textContent = fmtRate(usd.buyRate) + " ج";
   const cbeUsd = state.banks && (state.banks.data.USD || []).find(r => r.bankSlug === "cbe");
-  if (cbeUsd) $("#usdOfficial").textContent = fmtRate(cbeUsd.sellRate) + " ج";
+  if (cbeUsd) $("#usdOfficial").textContent = fmt(cbeUsd.sellRate, 2) + " ج";
   const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Cairo" }));
   const h = now.getHours();
   $("#marketState").textContent = h >= 11 ? "مفتوح (11 ص – 12 منتصف الليل)" : "يفتح 11 صباحاً — آخر سعر معروض";
