@@ -36,7 +36,8 @@ const state = {
   goldDay: null, global: store.get("global", null),
   banks: store.get("banks", null), history: store.get("history", null),
   currency: store.get("currency", "USD"),
-  goldDays: 30, chartCache: {}, convReverse: false, prev21: null
+  goldDays: 30, chartCache: {}, convReverse: false, prev21: null,
+  lastLiveAt: 0, banksLiveAt: null
 };
 const KARATS = [
   ["24", "عيار 24", "ذهب خالص 999 — للسبائك"],
@@ -60,11 +61,11 @@ async function loadGold() {
     const d = await fetchJSON("https://api.gramaty.app/v1/latest.json");
     if (!d || !d.prices || !d.prices["21"]) throw new Error("bad");
     state.gold = d; store.set("gold", d);
-    renderGold(); checkAlert();
-    setLive(true, d.checked_at);
+    state.lastLiveAt = Date.now();
+    renderGold(); checkAlert(); tickLive();
   } catch {
-    if (state.gold) { renderGold(); setLive(false, state.gold.checked_at); }
-    else setLive(false, null);
+    if (state.gold) renderGold();
+    tickLive();
   }
 }
 async function loadGoldDay() {
@@ -75,12 +76,28 @@ async function loadGoldDay() {
     renderGold();
   } catch {}
 }
-function setLive(ok, checkedAt) {
+function tickLive() {
   const dot = $("#liveDot"), txt = $("#liveText");
-  const ageMin = checkedAt ? (Date.now() - new Date(checkedAt)) / 60000 : 999;
-  if (ok && ageMin < 5) { dot.className = "dot live"; txt.textContent = "مباشر — السوق محدّث الآن"; }
-  else if (checkedAt) { dot.className = "dot stale"; txt.textContent = "آخر تحديث من السوق " + cairoTime(checkedAt); }
-  else { dot.className = "dot"; txt.textContent = "تعذر الاتصال — حاول التحديث"; }
+  if (!navigator.onLine) {
+    dot.className = "dot stale";
+    txt.textContent = "غير متصل بالإنترنت — آخر أسعار محفوظة، وهنرجع لحظي أول ما النت يرجع";
+    return;
+  }
+  const ageSec = state.lastLiveAt ? Math.floor((Date.now() - state.lastLiveAt) / 1000) : null;
+  if (ageSec !== null && ageSec <= 90) {
+    dot.className = "dot live";
+    txt.textContent = `متصل أونلاين لحظي • آخر تحديث قبل ${ageSec} ثانية`;
+  } else if (ageSec !== null) {
+    dot.className = "dot stale";
+    txt.textContent = "جاري إعادة الاتصال بالسوق…";
+    if (ageSec > 95 && !tickLive._retrying) {
+      tickLive._retrying = true;
+      refreshAll(false).finally(() => tickLive._retrying = false);
+    }
+  } else {
+    dot.className = "dot";
+    txt.textContent = "جاري الاتصال بالسوق…";
+  }
 }
 function renderGold() {
   const g = state.gold; if (!g) return;
@@ -134,7 +151,8 @@ async function loadGlobal() {
       fetchJSON("https://api.gold-api.com/price/XAG")
     ]);
     state.global = { xau: xau.price, xag: xag.price, at: xau.updatedAt };
-    store.set("global", state.global); renderGlobal();
+    state.lastLiveAt = Date.now();
+    store.set("global", state.global); renderGlobal(); tickLive();
   } catch { renderGlobal(); }
 }
 function bestRate(code, side) {
@@ -179,6 +197,50 @@ async function loadBanks() {
   if (state.banks) renderCurrencies();
   else $("#banksUpdated").textContent = "تعذر جلب أسعار البنوك — اضغط تحديث";
 }
+/* أسعار بنوك حية مباشرة من المتصفح (EgyPrice) تُدمج فوق قاعدة 3omlla:
+   العملات السبع الرئيسية تتحدث لحظياً، وباقي العملات والبنوك من القاعدة. */
+const LIVE_CURRENCY = { 1: "USD", 2: "EUR", 3: "SAR", 4: "AED", 5: "GBP", 6: "KWD", 7: "QAR" };
+const LIVE_SLUG = {
+  ABK: "abk", ADIB: "adib", ALEX: "alexbank", AAIB: "aaib", BDC: "banque-du-caire",
+  BM: "banque-misr", CAE: "credit-agricole", CBE: "cbe", CIB: "cib", EGB: "egbank",
+  FAIB: "faisal-islamic", NBE: "nbe", QNB: "qnb-alahli", SAIB: "saib"
+};
+const LIVE_FLAG = { USD: "🇺🇸", EUR: "🇪🇺", SAR: "🇸🇦", AED: "🇦🇪", GBP: "🇬🇧", KWD: "🇰🇼", QAR: "🇶🇦" };
+async function loadLiveBanks() {
+  try {
+    const rows = await fetchJSON("https://egyprice.com/api/currency-rates/latest");
+    if (!Array.isArray(rows) || !rows.length) return;
+    if (!state.banks) state.banks = { success: true, data: {}, updatedAt: new Date().toISOString() };
+    let freshest = 0;
+    for (const r of rows) {
+      const code = LIVE_CURRENCY[r.currency];
+      if (!code || !(r.buyRate > 0) || !(r.sellRate > 0)) continue;
+      const slug = LIVE_SLUG[r.bankCode] || r.bankCode.toLowerCase();
+      const at = new Date(r.createdAtUtc).getTime();
+      freshest = Math.max(freshest, at);
+      const list = state.banks.data[code] = state.banks.data[code] || [];
+      const i = list.findIndex(x => x.bankSlug === slug);
+      const old = i >= 0 ? list[i] : null;
+      const oldAt = old && old.scrapedAt ? new Date(old.scrapedAt.replace(" ", "T") + "Z").getTime() : 0;
+      if (old && oldAt > at) continue; // القاعدة أحدث من الحي لهذا البنك
+      const merged = {
+        bankSlug: slug,
+        bankNameAr: old ? old.bankNameAr : r.bankNameArabic,
+        bankNameEn: old ? old.bankNameEn : r.bankNameEnglish,
+        currencyCode: code, flagEmoji: LIVE_FLAG[code],
+        buyRate: r.buyRate, sellRate: r.sellRate,
+        buyDiff: old ? old.buyDiff : 0, sellDiff: old ? old.sellDiff : 0,
+        frozenSince: (Date.now() - at > 48 * 3600000) ? r.createdAtUtc : null,
+        scrapedAt: r.createdAtUtc.replace("T", " ").replace("Z", "")
+      };
+      if (i >= 0) list[i] = merged; else list.push(merged);
+    }
+    state.banksLiveAt = freshest ? new Date(freshest).toISOString() : null;
+    state.lastLiveAt = Date.now();
+    store.set("banks", state.banks);
+    renderCurrencies(); renderGlobal(); tickLive();
+  } catch { /* القاعدة المحفوظة تفضل شغالة */ }
+}
 async function loadHistory() {
   try {
     const d = await fetchJSON(`data/history.json?v=${Math.floor(Date.now() / 3600000)}`);
@@ -198,7 +260,9 @@ function renderCurrencies() {
   $$("#currencyChips .chip").forEach(b => b.onclick = () => {
     state.currency = b.dataset.code; store.set("currency", state.currency); renderCurrencies();
   });
-  $("#banksUpdated").textContent = "آخر تحديث لشاشات البنوك: " + cairoTime(d.updatedAt) + " بتوقيت القاهرة";
+  $("#banksUpdated").textContent = state.banksLiveAt
+    ? "متصل أونلاين لحظي — آخر تحديث لشاشات البنوك: " + cairoTime(state.banksLiveAt) + " بتوقيت القاهرة"
+    : "آخر تحديث لشاشات البنوك: " + cairoTime(d.updatedAt) + " بتوقيت القاهرة";
   renderBanksTable(); renderConverterOptions(); renderConverter();
 }
 function renderBanksTable() {
@@ -493,6 +557,7 @@ function initTheme() {
 async function refreshAll(manual) {
   const btn = $("#refreshBtn"); btn.classList.add("spinning");
   await Promise.allSettled([loadGold(), loadGlobal(), loadBanks()]);
+  await loadLiveBanks();
   btn.classList.remove("spinning");
   if (manual) toast("تم التحديث — الذهب كل دقيقة والبنوك كل ساعة من شاشاتها");
 }
@@ -602,7 +667,9 @@ if (state.gold) renderGold();
 if (state.banks) renderCurrencies();
 renderCalc(); renderWallet();
 refreshAll(false); loadGoldDay(); loadHistory(); loadGoldChart(30);
-setInterval(loadGold, 60000);
-setInterval(loadGlobal, 60000);
-setInterval(loadBanks, 300000);
+setInterval(tickLive, 1000);
+setInterval(loadGold, 30000);       // الذهب: فحص كل 30 ثانية (المصدر يحدّث كل دقيقة)
+setInterval(loadGlobal, 20000);     // الأوقية والفضة عالمياً
+setInterval(loadLiveBanks, 60000);  // شاشات البنوك حية مباشرة
+setInterval(loadBanks, 300000);     // قاعدة البنوك الكاملة احتياطياً
 setInterval(loadGoldDay, 900000);
